@@ -1,8 +1,9 @@
+#import "SelectionController.h"
 #import <ScreenSaver/ScreenSaver.h>
 #import <ImageIO/ImageIO.h>
 
 static double RandomUnit(void) { return arc4random_uniform(1000000)/1000000.0; }
-@interface DP17Animation : NSObject
+@interface DP18Animation : NSObject
 @property NSArray<NSImage *> *frames;
 @property NSArray<NSNumber *> *ends;
 @property double duration;
@@ -10,7 +11,7 @@ static double RandomUnit(void) { return arc4random_uniform(1000000)/1000000.0; }
 - (instancetype)initWithPath:(NSString *)path;
 - (NSImage *)frameAt:(double)time once:(BOOL)once;
 @end
-@implementation DP17Animation
+@implementation DP18Animation
 - (instancetype)initWithPath:(NSString *)path {
     if (!(self=[super init])) return nil;
     CGImageSourceRef source=CGImageSourceCreateWithURL((__bridge CFURLRef)[NSURL fileURLWithPath:path],NULL);
@@ -34,42 +35,42 @@ static double RandomUnit(void) { return arc4random_uniform(1000000)/1000000.0; }
 }
 @end
 // Anchors in pony.ini are measured from the image's top-left corner.
-static NSPoint DPImageCenter(DP17Animation *animation, NSArray *center) {
+static NSPoint DPImageCenter(DP18Animation *animation, NSArray *center) {
     double x=[center[0] doubleValue], y=[center[1] doubleValue];
     if (x==0 && y==0) return NSMakePoint(animation.size.width/2,animation.size.height/2);
     return NSMakePoint(x,y);
 }
 
-@interface DP17Actor : NSObject
+@interface DP18Actor : NSObject
 @property NSDictionary *pony, *behavior;
-@property DP17Animation *right, *left;
+@property DP18Animation *right, *left;
 @property double x,y,vx,vy,remaining,elapsed,edgeDwell;
 @property BOOL facingRight;
 @end
-@implementation DP17Actor @end
+@implementation DP18Actor @end
 
-@interface DP17OptionsContentView : NSView
+@interface DP18OptionsContentView : NSView
 @end
-@implementation DP17OptionsContentView
+@implementation DP18OptionsContentView
 - (void)drawRect:(NSRect)dirty { [NSColor.windowBackgroundColor setFill]; NSRectFill(self.bounds); [super drawRect:dirty]; }
 @end
 
-@interface DP17PickerButton : NSButton
+@interface DP18PickerButton : NSButton
 @property NSString *ponyID;
 @end
-@implementation DP17PickerButton @end
-@interface DP17PickerStepper : NSStepper
+@implementation DP18PickerButton @end
+@interface DP18PickerStepper : NSStepper
 @property NSString *ponyID;
 @end
-@implementation DP17PickerStepper @end
-@interface DP17QuantityField : NSTextField
+@implementation DP18PickerStepper @end
+@interface DP18QuantityField : NSTextField
 @property NSString *ponyID;
 @end
-@implementation DP17QuantityField @end
+@implementation DP18QuantityField @end
 
-@interface DesktopPoniesView17 : ScreenSaverView <NSTableViewDataSource, NSTableViewDelegate, NSTextFieldDelegate, NSSearchFieldDelegate>
+@interface DesktopPoniesView18 : ScreenSaverView <NSTableViewDataSource, NSTableViewDelegate, NSTextFieldDelegate, NSSearchFieldDelegate>
 @property NSArray *catalog;
-@property NSMutableArray<DP17Actor *> *actors;
+@property NSMutableArray<DP18Actor *> *actors;
 @property NSCache *images;
 @property ScreenSaverDefaults *settings;
 @property NSString *resourceRoot;
@@ -85,12 +86,16 @@ static NSPoint DPImageCenter(DP17Animation *animation, NSArray *center) {
 @property NSButton *onlyAdded, *applyButton, *maneSixButton, *clearCastButton;
 @property NSTextField *summaryLabel, *randomLabel, *emptyLabel;
 @property NSCache *thumbnails;
+@property DP18SelectionController *selectionController;
+@property NSButton *allSpacesButton;
+@property BOOL initialSharedSelection;
 - (void)repopulate;
 @end
-@implementation DesktopPoniesView17
+@implementation DesktopPoniesView18
 - (instancetype)initWithFrame:(NSRect)frame isPreview:(BOOL)preview {
     if (!(self=[super initWithFrame:frame isPreview:preview])) return nil;
     self.animationTimeInterval=1.0/30.0;
+    self.selectionController=[DP18SelectionController new];
     self.resourceRoot=[NSBundle bundleForClass:self.class].resourcePath;
     NSData *data=[NSData dataWithContentsOfFile:[self.resourceRoot stringByAppendingPathComponent:@"ponies.json"]];
     self.catalog=data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL] : @[];
@@ -104,18 +109,18 @@ static NSPoint DPImageCenter(DP17Animation *animation, NSArray *center) {
 - (double)spriteScale {
     return MAX(.2,MIN(3.0,[self.settings doubleForKey:@"scale"])) * (self.isPreview ? MAX(.15,MIN(1.0,NSWidth(self.bounds)/1440.0)) : 1.0);
 }
-- (DP17Animation *)image:(NSString *)relative {
-    DP17Animation *a=[self.images objectForKey:relative];
-    if (!a) { a=[[DP17Animation alloc] initWithPath:[self.resourceRoot stringByAppendingPathComponent:relative]]; if (a) [self.images setObject:a forKey:relative]; }
+- (DP18Animation *)image:(NSString *)relative {
+    DP18Animation *a=[self.images objectForKey:relative];
+    if (!a) { a=[[DP18Animation alloc] initWithPath:[self.resourceRoot stringByAppendingPathComponent:relative]]; if (a) [self.images setObject:a forKey:relative]; }
     return a;
 }
-- (void)chooseBehavior:(DP17Actor *)p {
+- (void)chooseBehavior:(DP18Actor *)p {
     NSArray *bs=p.pony[@"behaviors"]; double total=0; for (NSDictionary *b in bs) total+=[b[@"weight"] doubleValue];
     double pick=RandomUnit()*total; NSDictionary *chosen=bs.lastObject;
     for (NSDictionary *b in bs) { pick-=[b[@"weight"] doubleValue]; if (pick<=0) { chosen=b; break; } }
     [self beginBehavior:chosen actor:p];
 }
-- (void)beginBehavior:(NSDictionary *)chosen actor:(DP17Actor *)p {
+- (void)beginBehavior:(NSDictionary *)chosen actor:(DP18Actor *)p {
     p.behavior=chosen; p.right=[self image:chosen[@"right"]]; p.left=[self image:chosen[@"left"]];
     p.elapsed=0; p.remaining=[chosen[@"min"] doubleValue]+RandomUnit()*MAX(0,[chosen[@"max"] doubleValue]-[chosen[@"min"] doubleValue]);
     p.facingRight=RandomUnit()>.5;
@@ -131,7 +136,7 @@ static NSPoint DPImageCenter(DP17Animation *animation, NSArray *center) {
     if (fabs(p.vx)<1e-8) p.vx=0;
     if (fabs(p.vy)<1e-8) p.vy=0;
 }
-- (void)releaseActor:(DP17Actor *)p directionX:(NSInteger)dx directionY:(NSInteger)dy {
+- (void)releaseActor:(DP18Actor *)p directionX:(NSInteger)dx directionY:(NSInteger)dy {
     NSMutableArray *candidates=[NSMutableArray array]; double total=0;
     for (NSDictionary *b in p.pony[@"behaviors"]) {
         NSString *mode=b[@"mode"];
@@ -180,7 +185,7 @@ static NSPoint DPImageCenter(DP17Animation *animation, NSArray *center) {
         }
     }
     for (NSDictionary *pony in cast) {
-        DP17Actor *p=[DP17Actor new]; p.pony=pony;
+        DP18Actor *p=[DP18Actor new]; p.pony=pony;
         p.x=NSWidth(self.bounds)*(.1+RandomUnit()*.8); p.y=NSHeight(self.bounds)*(.1+RandomUnit()*.8); [self chooseBehavior:p]; [self.actors addObject:p];
     }
     self.loadedSettings=[self settingsSnapshot];
@@ -207,7 +212,7 @@ static NSPoint DPImageCenter(DP17Animation *animation, NSArray *center) {
     if (now-self.lastSettingsCheck>=1) [self reloadSettings:NO];
     double dt=self.lastTick ? MIN(.1,MAX(0,now-self.lastTick)) : self.animationTimeInterval; self.lastTick=now;
     double scale=[self spriteScale];
-    for (DP17Actor *p in self.actors) {
+    for (DP18Actor *p in self.actors) {
         p.elapsed+=dt; p.remaining-=dt; if (p.remaining<=0) [self chooseBehavior:p];
         p.x+=p.vx*dt*scale; p.y+=p.vy*dt*scale;
         // Use the union of both facing poses so turning does not move the wall.
@@ -253,9 +258,9 @@ static NSPoint DPImageCenter(DP17Animation *animation, NSArray *center) {
     }
     [NSGraphicsContext currentContext].imageInterpolation=NSImageInterpolationNone;
     double scale=[self spriteScale];
-    NSArray *sorted=[self.actors sortedArrayUsingComparator:^NSComparisonResult(DP17Actor *a, DP17Actor *b) { return a.y>b.y?NSOrderedAscending:(a.y<b.y?NSOrderedDescending:NSOrderedSame); }];
-    for (DP17Actor *p in sorted) {
-        DP17Animation *a=p.facingRight?p.right:p.left; if (!a) continue;
+    NSArray *sorted=[self.actors sortedArrayUsingComparator:^NSComparisonResult(DP18Actor *a, DP18Actor *b) { return a.y>b.y?NSOrderedAscending:(a.y<b.y?NSOrderedDescending:NSOrderedSame); }];
+    for (DP18Actor *p in sorted) {
+        DP18Animation *a=p.facingRight?p.right:p.left; if (!a) continue;
         NSPoint center=DPImageCenter(a,p.behavior[p.facingRight?@"rc":@"lc"]);
         NSRect rect=NSMakeRect(p.x-center.x*scale,p.y-(a.size.height-center.y)*scale,a.size.width*scale,a.size.height*scale);
         [[a frameAt:p.elapsed once:[p.behavior[@"once"] boolValue]] drawInRect:rect fromRect:NSZeroRect operation:NSCompositingOperationSourceOver fraction:1 respectFlipped:NO hints:nil];
@@ -304,7 +309,7 @@ static NSPoint DPImageCenter(DP17Animation *animation, NSArray *center) {
     NSDictionary *pony=self.filteredCatalog[row]; NSString *identifier=pony[@"id"]; NSInteger quantity=[self.draftCounts[identifier] integerValue];
     BOOL custom=self.castPopup.indexOfSelectedItem==2;
     if ([column.identifier isEqual:@"add"]) {
-        DP17PickerButton *check=[[DP17PickerButton alloc] initWithFrame:NSMakeRect(0,0,60,48)]; check.title=@""; check.buttonType=NSButtonTypeSwitch; check.state=quantity>0?NSControlStateValueOn:NSControlStateValueOff; check.enabled=custom; check.ponyID=identifier; check.target=self; check.action=@selector(togglePony:); [check setAccessibilityLabel:[@"Add " stringByAppendingString:identifier]]; return check;
+        DP18PickerButton *check=[[DP18PickerButton alloc] initWithFrame:NSMakeRect(0,0,60,48)]; check.title=@""; check.buttonType=NSButtonTypeSwitch; check.state=quantity>0?NSControlStateValueOn:NSControlStateValueOff; check.enabled=custom; check.ponyID=identifier; check.target=self; check.action=@selector(togglePony:); [check setAccessibilityLabel:[@"Add " stringByAppendingString:identifier]]; return check;
     }
     if ([column.identifier isEqual:@"pony"]) {
         NSTableCellView *cell=[[NSTableCellView alloc] initWithFrame:NSMakeRect(0,0,column.width,48)];
@@ -312,9 +317,9 @@ static NSPoint DPImageCenter(DP17Animation *animation, NSArray *center) {
         NSTextField *name=[NSTextField labelWithString:identifier]; name.frame=NSMakeRect(76,14,column.width-82,22); name.font=[NSFont systemFontOfSize:13]; name.lineBreakMode=NSLineBreakByTruncatingTail; name.toolTip=identifier; cell.textField=name; [cell addSubview:name]; return cell;
     }
     NSView *cell=[[NSView alloc] initWithFrame:NSMakeRect(0,0,column.width,48)];
-    DP17QuantityField *field=[[DP17QuantityField alloc] initWithFrame:NSMakeRect(8,12,44,24)]; field.enabled=custom; field.ponyID=identifier; field.integerValue=quantity; field.alignment=NSTextAlignmentCenter; field.delegate=self;
+    DP18QuantityField *field=[[DP18QuantityField alloc] initWithFrame:NSMakeRect(8,12,44,24)]; field.enabled=custom; field.ponyID=identifier; field.integerValue=quantity; field.alignment=NSTextAlignmentCenter; field.delegate=self;
     NSNumberFormatter *formatter=[NSNumberFormatter new]; formatter.numberStyle=NSNumberFormatterDecimalStyle; formatter.allowsFloats=NO; formatter.minimum=@0; formatter.maximum=@40; field.formatter=formatter; [field setAccessibilityLabel:[@"Copies of " stringByAppendingString:identifier]]; [cell addSubview:field];
-    DP17PickerStepper *stepper=[[DP17PickerStepper alloc] initWithFrame:NSMakeRect(58,10,20,28)]; stepper.enabled=custom; stepper.ponyID=identifier; stepper.minValue=0; stepper.maxValue=40; stepper.integerValue=quantity; stepper.valueWraps=NO; stepper.target=self; stepper.action=@selector(stepQuantity:); [stepper setAccessibilityLabel:[@"Copies of " stringByAppendingString:identifier]]; [cell addSubview:stepper]; return cell;
+    DP18PickerStepper *stepper=[[DP18PickerStepper alloc] initWithFrame:NSMakeRect(58,10,20,28)]; stepper.enabled=custom; stepper.ponyID=identifier; stepper.minValue=0; stepper.maxValue=40; stepper.integerValue=quantity; stepper.valueWraps=NO; stepper.target=self; stepper.action=@selector(stepQuantity:); [stepper setAccessibilityLabel:[@"Copies of " stringByAppendingString:identifier]]; [cell addSubview:stepper]; return cell;
 }
 - (void)setQuantity:(NSInteger)quantity forPony:(NSString *)identifier {
     // Count limits apply across the entire cast, including characters hidden by search.
@@ -325,10 +330,10 @@ static NSPoint DPImageCenter(DP17Animation *animation, NSArray *center) {
     [self.castPopup selectItemAtIndex:2]; [self refreshPicker];
     if (quantity>allowed) self.summaryLabel.stringValue=@"Cast limit reached: 40 ponies. Remove a copy before adding more.";
 }
-- (void)togglePony:(DP17PickerButton *)sender { if (self.castPopup.indexOfSelectedItem!=2) return; [self.sheet makeFirstResponder:nil]; [self setQuantity:sender.state==NSControlStateValueOn?1:0 forPony:sender.ponyID]; }
-- (void)stepQuantity:(DP17PickerStepper *)sender { if (self.castPopup.indexOfSelectedItem!=2) return; [self.sheet makeFirstResponder:nil]; [self setQuantity:sender.integerValue forPony:sender.ponyID]; }
+- (void)togglePony:(DP18PickerButton *)sender { if (self.castPopup.indexOfSelectedItem!=2) return; [self.sheet makeFirstResponder:nil]; [self setQuantity:sender.state==NSControlStateValueOn?1:0 forPony:sender.ponyID]; }
+- (void)stepQuantity:(DP18PickerStepper *)sender { if (self.castPopup.indexOfSelectedItem!=2) return; [self.sheet makeFirstResponder:nil]; [self setQuantity:sender.integerValue forPony:sender.ponyID]; }
 - (void)controlTextDidEndEditing:(NSNotification *)notification {
-    if (self.castPopup.indexOfSelectedItem==2 && [notification.object isKindOfClass:DP17QuantityField.class]) { DP17QuantityField *field=notification.object; [self setQuantity:field.integerValue forPony:field.ponyID]; }
+    if (self.castPopup.indexOfSelectedItem==2 && [notification.object isKindOfClass:DP18QuantityField.class]) { DP18QuantityField *field=notification.object; [self setQuantity:field.integerValue forPony:field.ponyID]; }
 }
 - (void)controlTextDidChange:(NSNotification *)notification { if (notification.object==self.searchField) [self refreshPicker]; }
 - (void)pickerFilterChanged:(id)sender { [self.sheet makeFirstResponder:nil]; [self refreshPicker]; }
@@ -349,7 +354,7 @@ static NSPoint DPImageCenter(DP17Animation *animation, NSArray *center) {
 - (NSWindow *)configureSheet {
     [self.settings synchronize];
     if (!self.sheet) {
-        self.sheet=[[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,760,650) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO]; self.sheet.title=@"Desktop Ponies 1.7 — Build your cast"; self.sheet.contentView=[[DP17OptionsContentView alloc] initWithFrame:NSMakeRect(0,0,760,650)];
+        self.sheet=[[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,760,650) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO]; self.sheet.title=@"Desktop Ponies 1.8 — Build your cast"; self.sheet.contentView=[[DP18OptionsContentView alloc] initWithFrame:NSMakeRect(0,0,760,650)];
         [self label:@"Choose a preset or add your own ponies" frame:NSMakeRect(24,605,710,24)].font=[NSFont boldSystemFontOfSize:17];
         self.castPopup=[[NSPopUpButton alloc] initWithFrame:NSMakeRect(24,563,230,28) pullsDown:NO]; [self.castPopup addItemsWithTitles:@[@"Mane Six preset",@"Random from all characters",@"My custom cast"]]; self.castPopup.target=self; self.castPopup.action=@selector(pickerFilterChanged:);
         self.countSlider=[NSSlider sliderWithValue:6 minValue:1 maxValue:40 target:self action:@selector(pickerFilterChanged:)]; self.countSlider.frame=NSMakeRect(275,565,180,24); self.countSlider.numberOfTickMarks=40; self.countSlider.allowsTickMarkValuesOnly=YES;
@@ -367,6 +372,10 @@ static NSPoint DPImageCenter(DP17Animation *animation, NSArray *center) {
         NSButton *clear=[NSButton buttonWithTitle:@"Clear cast" target:self action:@selector(clearCast:)]; self.clearCastButton=clear; clear.frame=NSMakeRect(624,129,112,28);
         [self label:@"Sprite size" frame:NSMakeRect(24,89,76,24)]; self.sizeSlider=[NSSlider sliderWithValue:2 minValue:.5 maxValue:3 target:nil action:nil]; self.sizeSlider.frame=NSMakeRect(103,90,190,24);
         [self label:@"Background" frame:NSMakeRect(333,89,90,24)]; self.backgroundPopup=[[NSPopUpButton alloc] initWithFrame:NSMakeRect(425,86,170,28) pullsDown:NO]; [self.backgroundPopup addItemsWithTitles:@[@"Black",@"Twilight",@"Daylight"]];
+        self.allSpacesButton=[NSButton checkboxWithTitle:@"Use Desktop Ponies on all Spaces and displays" target:nil action:nil];
+        self.allSpacesButton.frame=NSMakeRect(24,57,690,24);
+        self.allSpacesButton.toolTip=@"Apply selects this screensaver everywhere. Turn this off to allow separate screensaver choices for individual Spaces and displays. Your wallpapers are preserved.";
+        [self.sheet.contentView addSubview:self.allSpacesButton];
         NSTextField *credit=[self label:@"Artwork: Desktop Ponies contributors · CC BY-NC-SA 3.0" frame:NSMakeRect(24,24,480,20)]; credit.font=[NSFont systemFontOfSize:10]; credit.textColor=NSColor.secondaryLabelColor;
         NSButton *cancel=[NSButton buttonWithTitle:@"Cancel" target:self action:@selector(cancelOptions:)]; cancel.frame=NSMakeRect(534,19,92,32); cancel.keyEquivalent=@"\033";
         self.applyButton=[NSButton buttonWithTitle:@"Apply" target:self action:@selector(saveOptions:)]; self.applyButton.frame=NSMakeRect(636,19,100,32); self.applyButton.keyEquivalent=@"\r";
@@ -374,9 +383,13 @@ static NSPoint DPImageCenter(DP17Animation *animation, NSArray *center) {
         self.thumbnails=[NSCache new]; self.thumbnails.countLimit=320;
     }
     // Each presentation starts from saved values; Cancel discards the previous draft.
+    self.initialSharedSelection=[self.selectionController hasSharedPonySelection];
+    self.allSpacesButton.state=self.initialSharedSelection?NSControlStateValueOn:NSControlStateValueOff;
+    self.allSpacesButton.enabled=[self.selectionController canSelectSaver:[NSBundle bundleForClass:self.class].bundlePath];
+    if (!self.allSpacesButton.enabled) self.allSpacesButton.toolTip=@"Install this screensaver to enable selection for all Spaces and displays.";
     self.draftCounts=[NSMutableDictionary dictionary]; NSDictionary *saved=[self.settings dictionaryForKey:@"customCounts"];
     for (NSDictionary *p in self.catalog) { NSInteger n=MAX(0,MIN(40,[saved[p[@"id"]] integerValue])); n=MIN(n,40-[self draftTotal]); if (n) self.draftCounts[p[@"id"]]=@(n); }
-    if (!saved) for (DP17Actor *a in self.actors) self.draftCounts[a.pony[@"id"]]=@([self.draftCounts[a.pony[@"id"]] integerValue]+1);
+    if (!saved) for (DP18Actor *a in self.actors) self.draftCounts[a.pony[@"id"]]=@([self.draftCounts[a.pony[@"id"]] integerValue]+1);
     [self.castPopup selectItemAtIndex:MAX(0,MIN(2,[self.settings integerForKey:@"cast"]))];
     self.countSlider.doubleValue=MAX(1,MIN(40,[self.settings integerForKey:@"count"])); self.sizeSlider.doubleValue=[self.settings doubleForKey:@"scale"];
     [self.backgroundPopup selectItemAtIndex:MAX(0,MIN(2,[self.settings integerForKey:@"background"]))]; self.searchField.stringValue=@""; self.onlyAdded.state=NSControlStateValueOff; [self refreshPicker]; return self.sheet;
@@ -385,6 +398,15 @@ static NSPoint DPImageCenter(DP17Animation *animation, NSArray *center) {
 - (void)saveOptions:(id)sender {
     if (![self.sheet makeFirstResponder:nil]) return;
     if (self.castPopup.indexOfSelectedItem==2 && ![self draftTotal]) return;
+    BOOL shared=self.allSpacesButton.state==NSControlStateValueOn;
+    if (self.allSpacesButton.enabled && (shared || self.initialSharedSelection!=shared)) {
+        NSError *selectionError=nil;
+        if (![self.selectionController applySharedSelection:shared saverPath:[NSBundle bundleForClass:self.class].bundlePath error:&selectionError]) {
+            NSAlert *alert=[NSAlert new];alert.messageText=@"The screensaver selection could not be updated";alert.informativeText=selectionError.localizedDescription;
+            [alert beginSheetModalForWindow:self.sheet completionHandler:nil];return;
+        }
+        self.initialSharedSelection=shared;
+    }
     [self.settings setObject:[self.draftCounts copy] forKey:@"customCounts"];
     [self.settings setInteger:(NSInteger)round(self.countSlider.doubleValue) forKey:@"count"]; [self.settings setDouble:self.sizeSlider.doubleValue forKey:@"scale"]; [self.settings setInteger:self.castPopup.indexOfSelectedItem forKey:@"cast"]; [self.settings setInteger:self.backgroundPopup.indexOfSelectedItem forKey:@"background"]; [self.settings setObject:NSUUID.UUID.UUIDString forKey:@"settingsRevision"]; [self.settings synchronize];
     [self repopulate]; [self.sheet.sheetParent endSheet:self.sheet]; [self.sheet orderOut:nil];

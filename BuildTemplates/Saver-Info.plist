@@ -5,18 +5,18 @@
 	<key>CFBundleExecutable</key>
 	<string>DesktopPonies</string>
 	<key>CFBundleIdentifier</key>
-	<string>org.desktopponies.mac.saver.v17</string>
+	<string>org.desktopponies.mac.saver.v18</string>
 	<key>CFBundleName</key>
-	<string>Desktop Ponies 1.7</string>
+	<string>Desktop Ponies 1.8</string>
 	<key>CFBundlePackageType</key>
 	<string>BNDL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.7</string>
+	<string>1.8</string>
 	<key>CFBundleVersion</key>
-	<string>8</string>
+	<string>9</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>11.0</string>
 	<key>NSPrincipalClass</key>
-	<string>DesktopPoniesView17</string>
+	<string>DesktopPoniesView18</string>
 </dict>
 </plist>
